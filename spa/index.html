@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Index</title>
+<script>
+  // Early theme detection to prevent flash
+  (function() {
+    var k = window.location.pathname.replace(/\/$/, '') + ':theme';
+    try {
+      var t = JSON.parse(localStorage.getItem(k));
+      if (t === 'light' || t === 'dark') { document.documentElement.setAttribute('data-theme', t); return; }
+    } catch(e) {}
+    if (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) {
+      document.documentElement.setAttribute('data-theme', 'light');
+    }
+  })();
+</script>
+<style>
+  /* ---- Theme variables ---- */
+  :root {
+    --row-h: 36;
+    --font: 'Verdana', sans-serif;
+  }
+  [data-theme="dark"] {
+    --bg: #2f343f;
+    --bg-raised: #3d4351;
+    --bg-input: #262a32;
+    --text: #fff;
+    --text-dim: #9099a3;
+    --border: rgba(255,255,255,0.06);
+    --accent: #6ea8fe;
+    --btn-hover-bg: rgba(255,255,255,0.05);
+  }
+  [data-theme="light"] {
+    --bg: #f5f5f5;
+    --bg-raised: #e8e8e8;
+    --bg-input: #fff;
+    --text: #1a1a1a;
+    --text-dim: #666;
+    --border: rgba(0,0,0,0.08);
+    --accent: #2563eb;
+    --btn-hover-bg: rgba(0,0,0,0.05);
+  }
+
+  /* ---- Base ---- */
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html, body { height:100%; }
+  body {
+    font-family: var(--font);
+    font-size: 14px;
+    line-height: 1.5;
+    background: var(--bg);
+    color: var(--text);
+    display: flex;
+    flex-direction: column;
+    padding: 20px 5% 0;
+    transition: background 200ms, color 200ms;
+  }
+
+  /* ---- Breadcrumbs ---- */
+  .breadcrumbs {
+    text-align: center;
+    padding: 8px 0 12px;
+    font-size: 1.1em;
+    font-weight: 200;
+  }
+  .breadcrumbs a { color: var(--accent); text-decoration: none; }
+  .breadcrumbs a:hover { text-decoration: underline; }
+  .breadcrumbs .sep { color: var(--text-dim); margin: 0 2px; }
+
+  /* ---- Toolbar ---- */
+  .toolbar {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    padding-bottom: 12px;
+  }
+  #search {
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    color: var(--text);
+    padding: 8px 12px;
+    font-size: 14px;
+    width: 320px;
+    max-width: 70vw;
+    outline: none;
+    font-family: var(--font);
+    min-height: 36px;
+  }
+  #search:focus { border-color: var(--accent); }
+  #search::placeholder { color: var(--text-dim); }
+  .stats {
+    color: var(--text-dim);
+    font-size: 12px;
+    min-width: 80px;
+    text-align: center;
+  }
+  .theme-toggle {
+    background: none;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    color: var(--text-dim);
+    cursor: pointer;
+    font-size: 16px;
+    width: 36px;
+    height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: color 150ms, border-color 150ms;
+    flex-shrink: 0;
+  }
+  .theme-toggle:hover { color: var(--text); border-color: var(--text-dim); }
+
+  /* ---- Table header ---- */
+  .thead {
+    display: flex;
+    font-size: 12px;
+    color: var(--text-dim);
+    padding: 4px 10px;
+    border-bottom: 1px solid var(--border);
+    user-select: none;
+  }
+  .thead span { cursor: pointer; white-space: nowrap; }
+  .thead span:hover { color: var(--text); }
+  .sort-indicator { font-size: 10px; margin-left: 2px; pointer-events: none; }
+  .sort-indicator.secondary { opacity: 0.4; }
+  .col-name { flex: 1; }
+  .col-size { width: 110px; text-align: right; }
+  .col-date { width: 180px; text-align: right; }
+
+  /* ---- Virtual scroll ---- */
+  .scroll-wrap {
+    flex: 1;
+    overflow-y: auto;
+    position: relative;
+    min-height: 0;
+  }
+  .scroll-spacer { width: 100%; }
+  .scroll-viewport {
+    position: absolute;
+    top: 0; left: 0; right: 0;
+  }
+
+  /* ---- Rows ---- */
+  .row {
+    display: flex;
+    align-items: center;
+    height: calc(var(--row-h) * 1px);
+    padding: 0 10px;
+    border-bottom: 1px solid var(--border);
+    transition: background 150ms ease;
+  }
+  .row:hover { background: var(--bg-raised); }
+  .row a {
+    color: var(--text);
+    text-decoration: none;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+  .row a:hover { text-decoration: underline; }
+  .row .icon { flex-shrink: 0; font-size: 15px; width: 20px; text-align: center; }
+  .row .fname {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .row .col-name { flex: 1; min-width: 0; }
+  .row .col-size { width: 110px; text-align: right; color: var(--text-dim); font-size: 13px; flex-shrink: 0; }
+  .row .col-date { width: 180px; text-align: right; color: var(--text-dim); font-size: 13px; flex-shrink: 0; }
+
+  /* ---- Copy button ---- */
+  .copy-btn {
+    background: none;
+    border: none;
+    color: var(--text-dim);
+    cursor: pointer;
+    font-size: 13px;
+    padding: 2px 6px;
+    border-radius: 3px;
+    flex-shrink: 0;
+    opacity: 0;
+    transition: opacity 150ms;
+    min-width: 28px;
+    min-height: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .row:hover .copy-btn { opacity: 1; }
+  .copy-btn:focus-visible { opacity: 1; outline: 1px solid var(--accent); }
+  .copy-btn:hover { color: var(--accent); background: var(--btn-hover-bg); }
+  .copy-btn.copied { color: #4ade80; }
+
+  /* ---- Status ---- */
+  .status {
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--text-dim);
+  }
+  .status.error { color: #f87171; }
+
+  /* ---- Mobile: touch devices ---- */
+  @media (hover: none) {
+    .copy-btn { opacity: 0.6; }
+  }
+
+  /* ---- Mobile: narrow screens ---- */
+  @media (max-width: 700px) {
+    body { padding: 12px 3% 0; }
+    .col-date { display: none; }
+    .col-size { width: 70px; font-size: 12px; }
+    .row .col-size { font-size: 11px; }
+    #search { width: 100%; max-width: none; }
+    .toolbar { gap: 6px; }
+    .breadcrumbs { font-size: 0.95em; word-break: break-all; }
+  }
+
+  @media (max-width: 400px) {
+    .col-size { width: 55px; }
+    .stats { min-width: auto; font-size: 11px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="breadcrumbs" id="breadcrumbs"></div>
+<div class="toolbar">
+  <input type="text" id="search" placeholder="Filter files... ( /regex/ )" autofocus>
+  <div class="stats" id="stats"></div>
+  <button class="theme-toggle" id="themeToggle" title="Toggle light/dark" aria-label="Toggle light/dark mode"></button>
+</div>
+<div class="thead" id="thead">
+  <span class="col-name" data-sort="name">Name</span>
+  <span class="col-size" data-sort="size">Size</span>
+  <span class="col-date" data-sort="date">Modified</span> <!-- sort key "date" maps to mtime -->
+</div>
+<div class="scroll-wrap" id="scrollWrap">
+  <div class="scroll-spacer" id="spacer"></div>
+  <div class="scroll-viewport" id="viewport"></div>
+</div>
+
+<script>
+(function() {
+  'use strict';
+
+  var ROW_H = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--row-h'), 10);
+  var BUFFER = 10;
+  var STORAGE_PREFIX = window.location.pathname.replace(/\/$/, '');
+  var STORAGE_SORT_KEY = STORAGE_PREFIX + ':sort';
+  var STORAGE_THEME_KEY = STORAGE_PREFIX + ':theme';
+
+  // ---- Persistence helpers ----
+  function store(key, val) {
+    try { localStorage.setItem(key, JSON.stringify(val)); } catch(e) {}
+  }
+  function retrieve(key) {
+    try { var v = localStorage.getItem(key); return v ? JSON.parse(v) : null; } catch(e) { return null; }
+  }
+
+  // ---- Theme ----
+  function applyTheme(theme) {
+    document.documentElement.setAttribute('data-theme', theme);
+    var btn = document.getElementById('themeToggle');
+    btn.textContent = theme === 'dark' ? '\u2600' : '\u263E';
+    var label = theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode';
+    btn.title = label;
+    btn.setAttribute('aria-label', label);
+  }
+
+  document.getElementById('themeToggle').addEventListener('click', function() {
+    var current = document.documentElement.getAttribute('data-theme');
+    var next = current === 'dark' ? 'light' : 'dark';
+    applyTheme(next);
+    store(STORAGE_THEME_KEY, next);
+  });
+
+  // ---- URL helpers ----
+  var baseUrl = window.location.href.split('#')[0];
+  if (!baseUrl.match(/\/$/)) baseUrl += '/';
+
+  function getDirFromHash() {
+    var h = window.location.hash.replace(/^#\/?/, '');
+    if (h && !h.match(/\/$/)) h += '/';
+    return h;
+  }
+
+  // ---- Elements (cached early — sort stack init needs theadEl) ----
+  var scrollWrap = document.getElementById('scrollWrap');
+  var viewport = document.getElementById('viewport');
+  var spacer = document.getElementById('spacer');
+  var searchInput = document.getElementById('search');
+  var statsEl = document.getElementById('stats');
+  var theadEl = document.getElementById('thead');
+  var breadcrumbsEl = document.getElementById('breadcrumbs');
+
+  // ---- Sort stack ----
+  // Array of {key, asc}. First = primary, second = tiebreaker, etc.
+  // Max 3 entries (one per column).
+  var sortStack = [{ key: 'name', asc: true }];
+
+  function initSortStack() {
+    var saved = retrieve(STORAGE_SORT_KEY);
+    if (Array.isArray(saved) && saved.length > 0) {
+      // Validate entries
+      var valid = saved.filter(function(s) {
+        return s && typeof s.key === 'string' && typeof s.asc === 'boolean'
+          && ['name','size','date'].indexOf(s.key) !== -1;
+      });
+      if (valid.length > 0) sortStack = valid.slice(0, 3);
+    }
+    renderSortIndicators();
+  }
+
+  function pushSort(key) {
+    // Check if this key was already the primary sort
+    var wasPrimary = sortStack.length > 0 && sortStack[0].key === key;
+    var prevAsc = wasPrimary ? sortStack[0].asc : undefined;
+    // Remove existing entry for this key
+    sortStack = sortStack.filter(function(s) { return s.key !== key; });
+    // If clicking same primary key, toggle direction; otherwise ascending
+    sortStack.unshift({ key: key, asc: wasPrimary ? !prevAsc : true });
+    sortStack = sortStack.slice(0, 3);
+    store(STORAGE_SORT_KEY, sortStack);
+    renderSortIndicators();
+  }
+
+  function renderSortIndicators() {
+    // Clear all indicators
+    theadEl.querySelectorAll('.sort-indicator').forEach(function(el) { el.remove(); });
+    // Add indicators per stack position
+    for (var i = 0; i < sortStack.length; i++) {
+      var col = theadEl.querySelector('[data-sort="' + sortStack[i].key + '"]');
+      if (!col) continue;
+      var span = document.createElement('span');
+      span.className = 'sort-indicator' + (i > 0 ? ' secondary' : '');
+      span.textContent = sortStack[i].asc ? ' \u25B4' : ' \u25BE';
+      col.appendChild(span);
+    }
+  }
+
+  function compareItems(a, b) {
+    if (sortStack.length === 0) return 0;
+    // Pin dirs to top only when primary sort is name
+    if (sortStack[0].key === 'name' && a.isDir !== b.isDir) {
+      return a.isDir ? -1 : 1;
+    }
+    // Walk the sort stack
+    for (var i = 0; i < sortStack.length; i++) {
+      var s = sortStack[i];
+      var cmp = 0;
+      if (s.key === 'name') {
+        cmp = a.name.localeCompare(b.name, undefined, { sensitivity: 'base' });
+      } else if (s.key === 'size') {
+        cmp = a.size - b.size;
+      } else if (s.key === 'date') {
+        cmp = a.mtime - b.mtime;
+      }
+      if (cmp !== 0) return s.asc ? cmp : -cmp;
+    }
+    return 0;
+  }
+
+  // ---- State ----
+  var allItems = [];
+  var filtered = [];
+  var lastStart = -1, lastEnd = -1;
+
+  // ---- Breadcrumbs ----
+  function renderBreadcrumbs() {
+    var dir = getDirFromHash();
+    var parts = dir.split('/').filter(Boolean);
+
+    var html = '<a href="#/">/</a>';
+    var hashPath = '';
+    for (var i = 0; i < parts.length; i++) {
+      hashPath += parts[i] + '/';
+      html += ' <span class="sep">/</span> <a href="#/' + escAttr(hashPath) + '">' + escHtml(safeDecode(parts[i])) + '</a>';
+    }
+    breadcrumbsEl.innerHTML = html;
+    document.title = 'Index of /' + dir;
+  }
+
+  // ---- Load ----
+  async function load() {
+    var dir = getDirFromHash();
+
+    spacer.style.display = 'none';
+    viewport.style.display = 'none';
+    var loadingEl = document.createElement('div');
+    loadingEl.className = 'status';
+    loadingEl.textContent = 'Loading\u2026';
+    scrollWrap.insertBefore(loadingEl, scrollWrap.firstChild);
+    searchInput.value = '';
+    scrollWrap.scrollTop = 0;
+
+    try {
+      var resp = await fetch('_api/' + dir);
+      if (!resp.ok) throw new Error(resp.status + ' ' + resp.statusText);
+      var data = await resp.json();
+
+      allItems = data.map(function(item) {
+        return {
+          name: item.name,
+          isDir: item.type === 'directory',
+          size: item.size || 0,
+          mtime: item.mtime ? new Date(item.mtime) : new Date(0)
+        };
+      });
+
+      loadingEl.remove();
+      spacer.style.display = '';
+      viewport.style.display = '';
+
+      applyFilterAndSort();
+    } catch (err) {
+      loadingEl.className = 'status error';
+      loadingEl.innerHTML = 'Failed to load directory listing.<br>' + escHtml(err.message);
+    }
+  }
+
+  // ---- Filter + sort ----
+  function applyFilterAndSort() {
+    var q = searchInput.value.trim();
+
+    var regexMatch = q.match(/^\/(.+)\/([gimsuy]*)$/);
+    var regex = null;
+    var terms = [];
+
+    if (regexMatch) {
+      try {
+        var flags = regexMatch[2] || '';
+        flags = flags.replace(/[gy]/g, '');
+        if (flags.indexOf('i') === -1) flags += 'i';
+        regex = new RegExp(regexMatch[1], flags);
+      } catch (e) {
+        regex = null;
+      }
+    } else {
+      q = q.toLowerCase();
+      terms = q ? q.split(/\s+/) : [];
+    }
+
+    filtered = allItems.filter(function(item) {
+      if (!regex && terms.length === 0) return true;
+      if (regex) return regex.test(item.name);
+      var name = item.name.toLowerCase();
+      return terms.every(function(t) { return name.indexOf(t) !== -1; });
+    });
+
+    filtered.sort(compareItems);
+
+    statsEl.textContent = filtered.length === allItems.length
+      ? filtered.length + ' items'
+      : filtered.length + ' / ' + allItems.length + ' items';
+
+    spacer.style.height = (filtered.length * ROW_H) + 'px';
+    lastStart = -1; lastEnd = -1;
+    renderVisible();
+  }
+
+  // ---- Virtual scroll ----
+  function renderVisible() {
+    var scrollTop = scrollWrap.scrollTop;
+    var viewH = scrollWrap.clientHeight;
+
+    var start = Math.floor(scrollTop / ROW_H) - BUFFER;
+    var end = Math.ceil((scrollTop + viewH) / ROW_H) + BUFFER;
+    start = Math.max(0, start);
+    end = Math.min(filtered.length, end);
+
+    if (start === lastStart && end === lastEnd) return;
+    lastStart = start;
+    lastEnd = end;
+
+    var frag = document.createDocumentFragment();
+    var dir = getDirFromHash();
+    for (var i = start; i < end; i++) {
+      frag.appendChild(makeRow(filtered[i], dir));
+    }
+
+    viewport.style.transform = 'translateY(' + (start * ROW_H) + 'px)';
+    viewport.innerHTML = '';
+    viewport.appendChild(frag);
+  }
+
+  function makeRow(item, dir) {
+    var div = document.createElement('div');
+    div.className = 'row';
+
+    var encodedName = encodeURIComponent(item.name);
+
+    if (item.isDir) {
+      var href = '#/' + dir + encodedName + '/';
+      div.innerHTML =
+        '<div class="col-name"><a href="' + escAttr(href) + '">' +
+          '<span class="icon">\uD83D\uDCC1</span>' +
+          '<span class="fname">' + escHtml(item.name) + '</span>' +
+        '</a></div>' +
+        '<div class="col-size">\u2014</div>' +
+        '<div class="col-date">' + fmtDate(item.mtime) + '</div>';
+    } else {
+      var fileHref = dir + encodedName;
+      div.innerHTML =
+        '<div class="col-name"><a href="' + escAttr(fileHref) + '">' +
+          '<span class="icon">' + fileIcon(item.name) + '</span>' +
+          '<span class="fname">' + escHtml(item.name) + '</span>' +
+        '</a></div>' +
+        '<button class="copy-btn" data-href="' + escAttr(fileHref) + '" title="Copy link">\u2398</button>' +
+        '<div class="col-size">' + fmtSize(item.size) + '</div>' +
+        '<div class="col-date">' + fmtDate(item.mtime) + '</div>';
+    }
+
+    return div;
+  }
+
+  // ---- Clipboard ----
+  function copyToClipboard(text) {
+    if (navigator.clipboard && window.isSecureContext) {
+      return navigator.clipboard.writeText(text);
+    }
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+    return Promise.resolve();
+  }
+
+  viewport.addEventListener('click', function(e) {
+    var btn = e.target.closest('.copy-btn');
+    if (!btn) return;
+    e.preventDefault();
+    var url = new URL(btn.dataset.href, baseUrl).href;
+    copyToClipboard(url).then(function() {
+      btn.textContent = '\u2713';
+      btn.classList.add('copied');
+      setTimeout(function() { btn.textContent = '\u2398'; btn.classList.remove('copied'); }, 1200);
+    }).catch(function() {
+      btn.textContent = '\u2717';
+      setTimeout(function() { btn.textContent = '\u2398'; }, 1200);
+    });
+  });
+
+  // ---- Sort click handler ----
+  theadEl.addEventListener('click', function(e) {
+    var col = e.target.closest('[data-sort]');
+    if (!col) return;
+    pushSort(col.dataset.sort);
+    applyFilterAndSort();
+  });
+
+  // ---- Search ----
+  var debounceTimer;
+  searchInput.addEventListener('input', function() {
+    clearTimeout(debounceTimer);
+    debounceTimer = setTimeout(applyFilterAndSort, 80);
+  });
+
+  // ---- Scroll + resize ----
+  scrollWrap.addEventListener('scroll', renderVisible, { passive: true });
+  window.addEventListener('resize', function() { lastStart = -1; renderVisible(); });
+
+  // ---- Hash navigation ----
+  window.addEventListener('hashchange', function() {
+    renderBreadcrumbs();
+    load();
+  });
+
+  // ---- Helpers ----
+  function fmtSize(bytes) {
+    if (!bytes || bytes <= 0) return '0 B';
+    var units = ['B','KB','MB','GB','TB'];
+    var i = Math.floor(Math.log(bytes) / Math.log(1024));
+    if (i >= units.length) i = units.length - 1;
+    return (bytes / Math.pow(1024, i)).toFixed(i > 0 ? 1 : 0) + ' ' + units[i];
+  }
+
+  function fmtDate(d) {
+    if (!d || d.getTime() === 0) return '';
+    var y = d.getFullYear();
+    var m = String(d.getMonth() + 1).padStart(2, '0');
+    var day = String(d.getDate()).padStart(2, '0');
+    var h = String(d.getHours()).padStart(2, '0');
+    var min = String(d.getMinutes()).padStart(2, '0');
+    return y + '-' + m + '-' + day + ' ' + h + ':' + min;
+  }
+
+  var ICON_MAP = {
+    'mp4':'\uD83C\uDFA5','mkv':'\uD83C\uDFA5','avi':'\uD83C\uDFA5','mov':'\uD83C\uDFA5','webm':'\uD83C\uDFA5',
+    'mp3':'\uD83C\uDFB5','flac':'\uD83C\uDFB5','ogg':'\uD83C\uDFB5','wav':'\uD83C\uDFB5','aac':'\uD83C\uDFB5',
+    'jpg':'\uD83D\uDDBC','jpeg':'\uD83D\uDDBC','png':'\uD83D\uDDBC','gif':'\uD83D\uDDBC','webp':'\uD83D\uDDBC','svg':'\uD83D\uDDBC',
+    'zip':'\uD83D\uDCE6','tar':'\uD83D\uDCE6','gz':'\uD83D\uDCE6','7z':'\uD83D\uDCE6','rar':'\uD83D\uDCE6','xz':'\uD83D\uDCE6',
+    'pdf':'\uD83D\uDCC4','doc':'\uD83D\uDCC4','docx':'\uD83D\uDCC4','txt':'\uD83D\uDCC4',
+    'iso':'\uD83D\uDCBF','img':'\uD83D\uDCBF',
+    'torrent':'\uD83E\uDDF2','nfo':'\u2139\uFE0F','srt':'\uD83D\uDCDD','sub':'\uD83D\uDCDD'
+  };
+
+  function fileIcon(name) {
+    var dot = name.lastIndexOf('.');
+    if (dot <= 0) return '\uD83D\uDCC4';
+    var ext = name.substring(dot + 1).toLowerCase();
+    return ICON_MAP[ext] || '\uD83D\uDCC4';
+  }
+
+  var _escDiv = document.createElement('div');
+  function escHtml(s) { _escDiv.textContent = s; return _escDiv.innerHTML; }
+  function escAttr(s) { return s.replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/'/g,'&#39;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+  function safeDecode(s) { try { return decodeURIComponent(s); } catch(e) { return s; } }
+
+  // ---- Init ----
+  applyTheme(document.documentElement.getAttribute('data-theme') || 'dark');
+  initSortStack();
+  renderBreadcrumbs();
+  load();
+})();
+</script>
+</body>
+</html>
+
